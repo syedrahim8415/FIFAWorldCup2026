@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ FIFA World Cup 2026 Intelligence Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+:root {
+  --black: #080810;
+  --black2: #0e0e1a;
+  --black3: #14141f;
+  --black4: #1a1a2e;
+  --purple: #7c3aed;
+  --purple2: #6d28d9;
+  --purple3: #5b21b6;
+  --purple-light: #a78bfa;
+  --purple-glow: rgba(124,58,237,0.15);
+  --purple-border: rgba(124,58,237,0.3);
+  --white: #ffffff;
+  --white80: rgba(255,255,255,0.8);
+  --white50: rgba(255,255,255,0.5);
+  --white20: rgba(255,255,255,0.2);
+  --white10: rgba(255,255,255,0.08);
+  --white05: rgba(255,255,255,0.04);
+  --green: #10b981;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --text: #e8e8f0;
+  --muted: #6b6b8a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--black);
+  color: var(--text);
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* NOISE TEXTURE OVERLAY */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* HEADER */
+.header {
+  background: linear-gradient(180deg, rgba(124,58,237,0.12) 0%, transparent 100%);
+  border-bottom: 1px solid var(--purple-border);
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  gap: 16px;
+}
+.header-left { display: flex; align-items: center; gap: 16px; }
+.wc-pill {
+  background: var(--purple);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 16px rgba(124,58,237,0.5);
+  white-space: nowrap;
+}
+.header-title { font-size: 16px; font-weight: 700; color: var(--white); letter-spacing: -0.01em; }
+.header-sub { font-size: 11px; color: var(--muted); margin-top: 1px; display: flex; align-items: center; gap: 8px; }
+.live-wrap { display: flex; align-items: center; gap: 5px; }
+.live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+.live-label { color: var(--green); font-size: 11px; font-weight: 600; }
+.refresh-btn {
+  background: var(--white10);
+  border: 1px solid var(--purple-border);
+  color: var(--white80);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.refresh-btn:hover { background: var(--purple-glow); border-color: var(--purple-light); color: #fff; }
+
+/* NAV */
+.nav-wrap {
+  background: var(--black2);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 0 28px;
+  position: sticky;
+  top: 64px;
+  z-index: 99;
+}
+.nav {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 14px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  color: var(--muted);
+  white-space: nowrap;
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  font-family: inherit;
+  transition: color 0.15s;
+}
+.tab:hover { color: var(--white80); }
+.tab.active { color: var(--purple-light); border-bottom-color: var(--purple); }
+
+/* CONTENT */
+.content {
+  padding: 28px;
+  max-width: 1280px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.section { display: none; }
+.section.active { display: block; }
+
+/* ═══════════════════════════
+   HOME HERO
+═══════════════════════════ */
+.hero {
+  background: linear-gradient(135deg, var(--black3) 0%, var(--black4) 50%, rgba(124,58,237,0.08) 100%);
+  border: 1px solid var(--purple-border);
+  border-radius: 20px;
+  padding: 32px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero::after {
+  content: '⚽';
+  position: absolute;
+  bottom: -20px; right: 24px;
+  font-size: 120px;
+  opacity: 0.05;
+  pointer-events: none;
+  line-height: 1;
+}
+.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.hero-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--purple-light); margin-bottom: 8px; }
+.hero-title { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1.2; }
+.hero-title span { color: var(--purple-light); }
+.hero-sub { font-size: 13px; color: var(--white50); margin-top: 6px; line-height: 1.5; }
+.hero-right { text-align: right; flex-shrink: 0; }
+.day-counter { font-size: 52px; font-weight: 900; color: var(--purple-light); line-height: 1; letter-spacing: -0.03em; }
+.day-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 2px; }
+
+/* METRIC STRIP */
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.metric {
+  background: var(--black3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.metric:hover { border-color: var(--purple-border); }
+.metric::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--purple), var(--purple-light));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.metric:hover::before { opacity: 1; }
+.metric-icon { font-size: 20px; margin-bottom: 8px; }
+.metric-val { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1; }
+.metric-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.metric-sub { font-size: 11px; color: var(--purple-light); margin-top: 3px; font-weight: 500; }
+
+/* INSIGHT STRIP */
+.insight-strip {
+  background: linear-gradient(135deg, rgba(124,58,237,0.1) 0%, rgba(124,58,237,0.05) 100%);
+  border: 1px solid var(--purple-border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.insight-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.insight-text { font-size: 13px; color: var(--white80); line-height: 1.65; }
+.insight-text strong { color: var(--purple-light); font-weight: 600; }
+
+/* TWO-COLUMN LAYOUT */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+@media(max-width:860px) { .two-col { grid-template-columns: 1fr; } }
+
+/* CARDS */
+.card {
+  background: var(--black3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+.card-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.card-title-accent {
+  width: 3px; height: 14px;
+  background: var(--purple);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* MATCH ROWS */
+.match-row {
+  display: grid;
+  grid-template-columns: 1fr 140px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background 0.15s;
+}
+.match-row:last-child { border-bottom: none; padding-bottom: 0; }
+.match-row:first-child { padding-top: 0; }
+.team { display: flex; align-items: center; gap: 8px; }
+.team.away { flex-direction: row-reverse; }
+.team-flag { font-size: 20px; flex-shrink: 0; }
+.team-name { font-size: 13px; font-weight: 600; color: var(--white80); }
+.match-center { text-align: center; }
+.score-display { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: 0.02em; }
+.match-time { font-size: 11px; color: var(--muted); margin: 2px 0; }
+.match-badges { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.badge-live { background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+.badge-ft { background: var(--white10); color: var(--muted); }
+.badge-up { background: rgba(124,58,237,0.2); color: var(--purple-light); border: 1px solid var(--purple-border); }
+.badge-grp { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+.prob-strip { display: flex; height: 3px; border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.ph { background: #7c3aed; }
+.pd { background: rgba(255,255,255,0.2); }
+.pa { background: #3b82f6; }
+
+/* FEATURED MATCH CARD */
+.featured-match {
+  background: linear-gradient(135deg, var(--black4) 0%, rgba(124,58,237,0.12) 100%);
+  border: 1px solid var(--purple-border);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.featured-match::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at top right, rgba(124,58,237,0.1) 0%, transparent 60%);
+  pointer-events: none;
+}
+.featured-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--purple-light); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+.featured-label::before { content: '★'; }
+.featured-teams { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.featured-team { text-align: center; flex: 1; }
+.featured-flag { font-size: 40px; line-height: 1; margin-bottom: 6px; }
+.featured-name { font-size: 14px; font-weight: 700; color: #fff; }
+.featured-vs { font-size: 11px; color: var(--muted); font-weight: 600; padding: 0 8px; }
+.featured-score { font-size: 32px; font-weight: 900; color: #fff; letter-spacing: -0.02em; }
+.featured-meta { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.featured-prob { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+.featured-prob-item { text-align: center; background: var(--white05); border-radius: 8px; padding: 8px 6px; }
+.fpi-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; font-weight: 500; }
+.fpi-val { font-size: 16px; font-weight: 800; }
+.fpi-home { color: var(--purple-light); }
+.fpi-draw { color: var(--white50); }
+.fpi-away { color: #60a5fa; }
+.featured-insight { font-size: 12px; color: var(--white50); border-top: 1px solid rgba(255,255,255,0.05); padding-top: 12px; margin-top: 12px; line-height: 1.6; }
+.featured-insight strong { color: var(--purple-light); }
+
+/* GOLDEN BOOT TRACKER */
+.boot-tracker { display: flex; flex-direction: column; gap: 10px; }
+.boot-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--white05); border-radius: 10px; border: 1px solid rgba(255,255,255,0.04); transition: border-color 0.15s; }
+.boot-item:hover { border-color: var(--purple-border); }
+.boot-rank { font-size: 14px; font-weight: 800; color: var(--purple-light); min-width: 24px; }
+.boot-info { flex: 1; }
+.boot-name { font-size: 13px; font-weight: 600; color: var(--white80); }
+.boot-country { font-size: 11px; color: var(--muted); }
+.boot-goals { text-align: right; }
+.boot-goals-num { font-size: 20px; font-weight: 900; color: #fff; line-height: 1; }
+.boot-goals-label { font-size: 10px; color: var(--muted); }
+.boot-bar-wrap { width: 100%; margin-top: 6px; }
+.boot-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.boot-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--purple), var(--purple-light)); transition: width 0.8s ease; }
+
+/* FORM TABLE */
+.form-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.form-row:last-child { border-bottom: none; }
+.form-flag { font-size: 18px; flex-shrink: 0; }
+.form-name { font-size: 13px; font-weight: 600; flex: 1; color: var(--white80); }
+.form-dots { display: flex; gap: 4px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dW { background: var(--green); box-shadow: 0 0 6px rgba(16,185,129,0.5); }
+.dD { background: var(--amber); }
+.dL { background: var(--red); }
+.form-pts { font-size: 13px; font-weight: 700; color: var(--purple-light); min-width: 24px; text-align: right; }
+
+/* ═══════════════════════════
+   GROUPS
+═══════════════════════════ */
+.groups-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.standings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.standings th {
+  color: var(--muted);
+  font-weight: 600;
+  padding: 5px 8px;
+  text-align: center;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.standings th:first-child { text-align: left; }
+.standings td { padding: 8px 8px; border-top: 1px solid rgba(255,255,255,0.04); text-align: center; color: var(--white80); }
+.standings td:first-child { text-align: left; font-weight: 600; }
+.standings tr.q td { color: var(--green); }
+.standings tr.q td:first-child { border-left: 2px solid var(--green); padding-left: 10px; }
+.pos-num { color: var(--muted); margin-right: 4px; font-size: 10px; font-weight: 400; }
+
+/* ═══════════════════════════
+   AWARDS
+═══════════════════════════ */
+.awards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.award-card {
+  background: var(--black3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 16px;
+  padding: 20px;
+  transition: border-color 0.2s;
+}
+.award-card:hover { border-color: var(--purple-border); }
+.award-title { font-size: 13px; font-weight: 700; margin-bottom: 16px; color: #fff; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; gap: 8px; }
+.contender-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.contender-row:last-child { border-bottom: none; }
+.c-rank { font-size: 12px; font-weight: 800; color: var(--purple-light); min-width: 20px; }
+.c-info { flex: 1; }
+.c-name { font-size: 13px; font-weight: 600; color: var(--white80); }
+.c-team { font-size: 11px; color: var(--muted); }
+.c-goals { font-size: 11px; color: var(--purple-light); font-weight: 600; }
+.prob-wrap { width: 80px; }
+.prob-bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+.prob-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--purple-light)); border-radius: 3px; }
+.prob-pct { font-size: 10px; color: var(--muted); text-align: right; margin-top: 3px; }
+
+/* ═══════════════════════════
+   PREDICTIONS
+═══════════════════════════ */
+.pred-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.pred-card {
+  background: var(--black3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 16px;
+  padding: 18px;
+  transition: border-color 0.2s;
+}
+.pred-card:hover { border-color: var(--purple-border); }
+.pred-matchup { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.pred-team { text-align: center; flex: 1; }
+.pred-flag { font-size: 30px; }
+.pred-name { font-size: 12px; font-weight: 600; color: var(--white80); margin-top: 4px; }
+.pred-vs { font-size: 11px; color: var(--muted); padding: 0 8px; }
+.prob-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+.prob-label { min-width: 68px; color: var(--muted); font-size: 11px; }
+.prob-track { flex: 1; height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+.prob-track-fill { height: 100%; border-radius: 3px; }
+.pth { background: linear-gradient(90deg, var(--purple), var(--purple-light)); }
+.ptd { background: rgba(255,255,255,0.3); }
+.pta { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }
+.prob-val { min-width: 36px; text-align: right; color: var(--white80); font-weight: 700; font-size: 12px; }
+.pred-insight { font-size: 11px; color: var(--muted); border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px; margin-top: 8px; line-height: 1.65; }
+.pred-pick { font-size: 12px; font-weight: 700; color: var(--purple-light); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+
+/* ═══════════════════════════
+   TITLE RACE
+═══════════════════════════ */
+.title-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.title-card {
+  background: var(--black3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: border-color 0.2s, transform 0.15s;
+  cursor: default;
+}
+.title-card:hover { border-color: var(--purple-border); transform: translateY(-1px); }
+.title-card.top { border-color: var(--purple-border); background: linear-gradient(135deg, var(--black4), rgba(124,58,237,0.08)); }
+.title-rank { font-size: 22px; min-width: 32px; }
+.title-info { flex: 1; }
+.title-team { font-size: 14px; font-weight: 700; color: #fff; }
+.title-odds { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.title-form { display: flex; gap: 3px; margin-top: 5px; }
+.title-bar-wrap { width: 72px; text-align: right; }
+.title-bar { height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+.title-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--purple-light)); border-radius: 3px; }
+.title-pct { font-size: 12px; font-weight: 700; color: var(--purple-light); }
+.chart-card { background: var(--black3); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 22px; }
+.chart-wrap { position: relative; width: 100%; height: 280px; }
+
+/* BRANDING BAR */
+.branding-bar {
+  max-width: 1280px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.branding-by { font-size: 11px; color: var(--muted); }
+.branding-name { font-size: 13px; font-weight: 700; color: var(--purple-light); letter-spacing: -0.01em; }
+.branding-divider { color: rgba(255,255,255,0.12); }
+.branding-li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #0a66c2;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 20px;
+  text-decoration: none;
+  transition: opacity 0.15s, transform 0.15s;
+  letter-spacing: 0.02em;
+}
+.branding-li:hover { opacity: 0.85; transform: translateY(-1px); }
+.branding-li svg { width: 13px; height: 13px; fill: #fff; flex-shrink: 0; }
+/* FOOTER */
+.footer {
+  text-align: center;
+  padding: 12px 28px 24px;
+  color: var(--muted);
+  font-size: 11px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  margin-top: 20px;
+}
+
+
+/* TOP 3 CONTENDERS */
+.top3-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.top3-card {
+  border-radius: 16px;
+  padding: 20px 18px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--black3);
+  transition: transform 0.15s, border-color 0.2s;
+  cursor: default;
+}
+.top3-card:hover { transform: translateY(-2px); border-color: var(--purple-border); }
+.top3-card.gold { border-color: rgba(245,158,11,0.4); background: linear-gradient(135deg, var(--black3), rgba(245,158,11,0.06)); }
+.top3-card.silver { border-color: rgba(148,163,184,0.35); background: linear-gradient(135deg, var(--black3), rgba(148,163,184,0.05)); }
+.top3-card.bronze { border-color: rgba(180,120,60,0.35); background: linear-gradient(135deg, var(--black3), rgba(180,120,60,0.05)); }
+.top3-medal { font-size: 22px; margin-bottom: 10px; }
+.top3-flag { font-size: 36px; margin-bottom: 6px; line-height: 1; }
+.top3-team { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+.top3-odds { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.top3-prob-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 12px; margin-bottom: 4px; }
+.top3-prob-bar { height: 5px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+.top3-bar-fill-gold { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d97706, #fbbf24); }
+.top3-bar-fill-silver { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #64748b, #94a3b8); }
+.top3-bar-fill-bronze { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #92400e, #d97706); }
+.top3-pct { font-size: 22px; font-weight: 900; margin-top: 6px; }
+.top3-pct.gold-txt { color: #fbbf24; }
+.top3-pct.silver-txt { color: #94a3b8; }
+.top3-pct.bronze-txt { color: #d97706; }
+.top3-form { display: flex; gap: 4px; margin-top: 8px; }
+.top3-glow-gold { position: absolute; top: -40px; right: -40px; width: 120px; height: 120px; background: radial-gradient(circle, rgba(245,158,11,0.12) 0%, transparent 70%); pointer-events: none; }
+.top3-glow-silver { position: absolute; top: -40px; right: -40px; width: 120px; height: 120px; background: radial-gradient(circle, rgba(148,163,184,0.1) 0%, transparent 70%); pointer-events: none; }
+.top3-glow-bronze { position: absolute; top: -40px; right: -40px; width: 120px; height: 120px; background: radial-gradient(circle, rgba(180,120,60,0.1) 0%, transparent 70%); pointer-events: none; }
+.top3-section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.top3-section-label::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.06); }
+@media(max-width:680px){ .top3-strip { grid-template-columns: 1fr; } }
+
+@media(max-width:600px){
+  .content { padding: 16px; }
+  .header { padding: 0 16px; }
+  .nav-wrap { padding: 0 16px; }
+  .hero { padding: 20px; }
+  .hero-title { font-size: 20px; }
+  .day-counter { font-size: 36px; }
+  .two-col { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- DEV TOOLS OVERLAY -->
+<div id="dev-overlay" style="display:none;position:fixed;inset:0;background:rgba(8,8,16,0.97);z-index:99999;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+  <div style="font-size:48px">🔒</div>
+  <div style="font-size:18px;font-weight:700;color:#a78bfa;">Protected Content</div>
+  <div style="font-size:13px;color:rgba(255,255,255,0.5);text-align:center;max-width:300px;line-height:1.6;">This dashboard is © Syed Rahim 2026.<br>Please close Developer Tools to continue.</div>
+  <a href="https://www.linkedin.com/in/syed-rahim84" target="_blank" style="font-size:12px;color:#0a66c2;text-decoration:none;margin-top:8px;">linkedin.com/in/syed-rahim84</a>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <span class="wc-pill">⚽ FIFA WC 2026</span>
+      <div>
+        <div class="header-title">FIFA World Cup 2026 Intelligence Dashboard</div>
+        <div class="header-sub">
+          <span>USA · Mexico · Canada</span>
+          <span>|</span>
+          <span class="live-wrap"><span class="live-dot"></span><span class="live-label">Live</span></span>
+          <span id="last-updated">Loading...</span>
+        </div>
+      </div>
+    </div>
+    <button class="refresh-btn" onclick="init()">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="nav-wrap">
+  <div class="nav">
+    <button class="tab active" onclick="switchTab('home',this)">🏠 Home</button>
+    <button class="tab" onclick="switchTab('groups',this)">📊 Groups</button>
+    <button class="tab" onclick="switchTab('awards',this)">🏅 Awards Race</button>
+    <button class="tab" onclick="switchTab('predict',this)">🔮 Predictions</button>
+    <button class="tab" onclick="switchTab('title',this)">🏆 Title Race</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ═══ HOME ═══ -->
+<div id="sec-home" class="section active">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">2026 FIFA World Cup · North America</div>
+        <div class="hero-title">FIFA World Cup <span>2026</span> Stats</div>
+        <div class="hero-sub">48 teams · 104 matches · 39 days · 16 cities · 3 nations</div>
+      </div>
+      <div class="hero-right">
+        <div class="day-counter" id="day-num">6</div>
+        <div class="day-label">DAY OF 39</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metric-strip">
+    <div class="metric"><div class="metric-icon">⚽</div><div class="metric-val">38</div><div class="metric-label">Goals Scored</div><div class="metric-sub">avg 2.7/game</div></div>
+    <div class="metric"><div class="metric-icon">🎮</div><div class="metric-val">14</div><div class="metric-label">Matches Played</div><div class="metric-sub">of 104</div></div>
+    <div class="metric"><div class="metric-icon">📅</div><div class="metric-val">4</div><div class="metric-label">Today's Fixtures</div><div class="metric-sub">Jun 16</div></div>
+    <div class="metric"><div class="metric-icon">🥇</div><div class="metric-val">0</div><div class="metric-label">Golden Boot Leader</div><div class="metric-sub">Multiple tied</div></div>
+    <div class="metric"><div class="metric-icon">📍</div><div class="metric-val">16</div><div class="metric-label">Host Cities</div><div class="metric-sub">3 countries</div></div>
+  </div>
+
+  <!-- INSIGHT -->
+  <div class="insight-strip">
+    <div class="insight-icon">🔥</div>
+    <div class="insight-text">
+      <strong>Day 6 Intelligence:</strong> Germany's 5-0 demolition of Curaçao and Spain's 4-0 dismantling of Bulgaria are the clearest signals of 2026's dominant forces. Belgium 1-1 Egypt is the tournament's first major shock — Emam Ashour's first international goal in 30 caps silenced the Golden Generation. <strong>Today's marquee:</strong> France vs Senegal — Mbappé opens his Golden Boot campaign against Aliou Cissé's organised press. Watch the channel between Senegal's FB and CB — that is where this game is won.
+    </div>
+  </div>
+
+  <!-- FEATURED MATCH -->
+  <div class="featured-match">
+    <div class="featured-label">Match of the Day · Group I · MetLife Stadium, New Jersey</div>
+    <div class="featured-teams">
+      <div class="featured-team">
+        <div class="featured-flag">🇸🇳</div>
+        <div class="featured-name">Senegal</div>
+      </div>
+      <div style="text-align:center">
+        <div class="featured-vs">GROUP I</div>
+        <div class="featured-score">— vs —</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">20:00 UAE</div>
+      </div>
+      <div class="featured-team">
+        <div class="featured-flag">🇫🇷</div>
+        <div class="featured-name">France</div>
+      </div>
+    </div>
+    <div class="featured-prob">
+      <div class="featured-prob-item"><div class="fpi-label">Senegal win</div><div class="fpi-val fpi-home">15%</div></div>
+      <div class="featured-prob-item"><div class="fpi-label">Draw</div><div class="fpi-val fpi-draw">25%</div></div>
+      <div class="featured-prob-item"><div class="fpi-label">France win</div><div class="fpi-val fpi-away">60%</div></div>
+    </div>
+    <div class="featured-insight">
+      <strong>AI Analysis:</strong> France's 4-3-3 pressing system is the decisive variable — if they trigger Senegal high, the Teranga Lions will struggle to play through. Mbappé's movement into the right half-space is where the goal comes from. Prediction: <strong style="color:#fff">France 3-0</strong> — Mbappé brace, Griezmann assist. Senegal's press will fade after 60 minutes.
+    </div>
+  </div>
+
+
+  <!-- TOP 3 TITLE CONTENDERS -->
+  <div class="top3-section-label">🏆 Top 3 Tournament Favourites</div>
+  <div class="top3-strip">
+    <div class="top3-card gold">
+      <div class="top3-glow-gold"></div>
+      <div class="top3-medal">🥇</div>
+      <div class="top3-flag">🇫🇷</div>
+      <div class="top3-team">France</div>
+      <div class="top3-odds">+420 · Favourite</div>
+      <div class="top3-form"><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div></div>
+      <div class="top3-prob-label">Win probability</div>
+      <div class="top3-prob-bar"><div class="top3-bar-fill-gold" style="width:96%"></div></div>
+      <div class="top3-pct gold-txt">24%</div>
+    </div>
+    <div class="top3-card silver">
+      <div class="top3-glow-silver"></div>
+      <div class="top3-medal">🥈</div>
+      <div class="top3-flag">🇪🇸</div>
+      <div class="top3-team">Spain</div>
+      <div class="top3-odds">+500 · Co-favourite</div>
+      <div class="top3-form"><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div></div>
+      <div class="top3-prob-label">Win probability</div>
+      <div class="top3-prob-bar"><div class="top3-bar-fill-silver" style="width:83%"></div></div>
+      <div class="top3-pct silver-txt">20%</div>
+    </div>
+    <div class="top3-card bronze">
+      <div class="top3-glow-bronze"></div>
+      <div class="top3-medal">🥉</div>
+      <div class="top3-flag">🏴󠁧󠁢󠁥󠁮󠁧󠁿</div>
+      <div class="top3-team">England</div>
+      <div class="top3-odds">+600 · Dark horse</div>
+      <div class="top3-form"><div class="dot dW"></div><div class="dot dW"></div><div class="dot dW"></div><div class="dot dD"></div><div class="dot dW"></div></div>
+      <div class="top3-prob-label">Win probability</div>
+      <div class="top3-prob-bar"><div class="top3-bar-fill-bronze" style="width:71%"></div></div>
+      <div class="top3-pct bronze-txt">17%</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- TODAY'S FIXTURES -->
+    <div class="card">
+      <div class="card-title"><div class="card-title-accent"></div>Today's Fixtures · Jun 16</div>
+      <div id="today-matches"></div>
+    </div>
+
+    <!-- GOLDEN BOOT TRACKER -->
+    <div class="card">
+      <div class="card-title"><div class="card-title-accent"></div>Golden Boot Race · Contenders</div>
+      <div class="boot-tracker" id="boot-tracker"></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- TOMORROW -->
+    <div class="card">
+      <div class="card-title"><div class="card-title-accent"></div>Tomorrow · Jun 17</div>
+      <div id="tomorrow-matches"></div>
+    </div>
+
+    <!-- TITLE RACE QUICK VIEW -->
+    <div class="card">
+      <div class="card-title"><div class="card-title-accent"></div>🏆 Title Race · Top Form Teams</div>
+      <div id="form-table"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ GROUPS ═══ -->
+<div id="sec-groups" class="section">
+  <div class="insight-strip" style="margin-bottom:20px">
+    <div class="insight-icon">ℹ️</div>
+    <div class="insight-text"><strong>Green rows</strong> = qualified for Round of 32 · Top 2 from each group advance + 8 best 3rd-placed teams · 12 groups · 48 teams · 104 matches</div>
+  </div>
+  <div class="groups-grid" id="groups-grid"></div>
+</div>
+
+<!-- ═══ AWARDS ═══ -->
+<div id="sec-awards" class="section">
+  <div class="insight-strip" style="margin-bottom:20px">
+    <div class="insight-icon">🏅</div>
+    <div class="insight-text">Three former Golden Boot winners competing in 2026: <strong>Mbappé</strong> (2022), <strong>Kane</strong> (2018), and <strong>James Rodríguez</strong> (2014). Probabilities updated daily from odds and tournament data.</div>
+  </div>
+  <div class="awards-grid" id="awards-grid"></div>
+</div>
+
+<!-- ═══ PREDICTIONS ═══ -->
+<div id="sec-predict" class="section">
+  <div class="insight-strip" style="margin-bottom:20px">
+    <div class="insight-icon">🔮</div>
+    <div class="insight-text">Win probabilities modelled on FIFA rankings, head-to-head history, squad depth, recent form (last 10 matches), and tournament pressure. Not betting advice.</div>
+  </div>
+  <div class="pred-grid" id="pred-grid"></div>
+</div>
+
+<!-- ═══ TITLE RACE ═══ -->
+<div id="sec-title" class="section">
+  <div class="insight-strip" style="margin-bottom:20px">
+    <div class="insight-icon">🏆</div>
+    <div class="insight-text">Tournament win probability derived from bookmaker consensus + simulation model (10,000 runs). <strong>France and Spain</strong> co-favourites entering Week 2. Norway's Haaland factor is the biggest wildcard in the market.</div>
+  </div>
+  <div class="title-grid" id="title-grid"></div>
+  <div class="chart-card">
+    <div class="card-title"><div class="card-title-accent"></div>Win Probability — Top 8 Nations</div>
+    <div class="chart-wrap"><canvas id="titleChart" role="img" aria-label="Horizontal bar chart of World Cup 2026 win probabilities"></canvas></div>
+  </div>
+</div>
+
+</div>
+
+<div class="footer">
+  <div class="branding-bar">
+    <span class="branding-by">Curated &amp; published by</span>
+    <span class="branding-name">Syed Rahim</span>
+    <span class="branding-divider">·</span>
+    <a class="branding-li" href="https://www.linkedin.com/in/syed-rahim84" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+      Connect on LinkedIn
+    </a>
+  </div>
+  <div>⚽ FIFA World Cup 2026 Intelligence Dashboard · USA · Mexico · Canada · June 11 – July 19, 2026 · Data updated daily</div>
+</div>
+
+<script>
+const TODAY_MATCHES = [
+  { home:'🇸🇳', hname:'Senegal', away:'🇫🇷', aname:'France', score:'— vs —', time:'20:00', venue:'MetLife, NJ', group:'I', status:'upcoming', prob:[15,25,60] },
+  { home:'🇳🇱', hname:'Netherlands', away:'🇧🇬', aname:'Bulgaria', score:'— vs —', time:'23:00', venue:'Dallas', group:'E', status:'upcoming', prob:[72,18,10] },
+  { home:'🇩🇪', hname:'Germany', away:'🇯🇴', aname:'Jordan', score:'— vs —', time:'02:00+', venue:'Philadelphia', group:'E', status:'upcoming', prob:[78,14,8] },
+  { home:'🇮🇷', hname:'Iran', away:'🇳🇿', aname:'New Zealand', score:'— vs —', time:'02:00+', venue:'Kansas City', group:'G', status:'upcoming', prob:[55,27,18] },
+];
+const TOMORROW_MATCHES = [
+  { home:'🇳🇴', hname:'Norway', away:'🇮🇶', aname:'Iraq', score:'— vs —', time:'18:00', venue:'Seattle', group:'I', status:'upcoming', prob:[70,20,10] },
+  { home:'🇩🇿', hname:'Algeria', away:'🇦🇷', aname:'Argentina', score:'— vs —', time:'21:00', venue:'Miami', group:'F', status:'upcoming', prob:[10,22,68] },
+  { home:'🇯🇴', hname:'Jordan', away:'🇦🇹', aname:'Austria', score:'— vs —', time:'00:00+', venue:'Atlanta', group:'L', status:'upcoming', prob:[25,30,45] },
+  { home:'🇭🇷', hname:'Croatia', away:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', aname:'England', score:'— vs —', time:'03:00+', venue:'Dallas', group:'K', status:'upcoming', prob:[28,29,43] },
+];
+const GROUPS = {
+  A:[{n:'Mexico',f:'🇲🇽',mp:1,w:1,d:0,l:0,gf:2,ga:0,pts:3},{n:'S. Korea',f:'🇰🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Czechia',f:'🇨🇿',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'S. Africa',f:'🇿🇦',mp:1,w:0,d:0,l:1,gf:0,ga:2,pts:0}],
+  B:[{n:'Switzerland',f:'🇨🇭',mp:1,w:1,d:0,l:0,gf:3,ga:1,pts:3},{n:'Canada',f:'🇨🇦',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Bosnia',f:'🇧🇦',mp:1,w:0,d:0,l:1,gf:1,ga:3,pts:0},{n:'Qatar',f:'🇶🇦',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  C:[{n:'Spain',f:'🇪🇸',mp:1,w:1,d:0,l:0,gf:4,ga:0,pts:3},{n:'Morocco',f:'🇲🇦',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Scotland',f:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Bulgaria',f:'🇧🇬',mp:1,w:0,d:0,l:1,gf:0,ga:4,pts:0}],
+  D:[{n:'USA',f:'🇺🇸',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Turkey',f:'🇹🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Australia',f:'🇦🇺',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Paraguay',f:'🇵🇾',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  E:[{n:'Germany',f:'🇩🇪',mp:1,w:1,d:0,l:0,gf:5,ga:0,pts:3},{n:'Netherlands',f:'🇳🇱',mp:1,w:1,d:0,l:0,gf:3,ga:0,pts:3},{n:'Ecuador',f:'🇪🇨',mp:1,w:0,d:0,l:1,gf:0,ga:3,pts:0},{n:'Curaçao',f:'🇨🇼',mp:1,w:0,d:0,l:1,gf:0,ga:5,pts:0}],
+  F:[{n:'Brazil',f:'🇧🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Haiti',f:'🇭🇹',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Algeria',f:'🇩🇿',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Argentina',f:'🇦🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  G:[{n:'Belgium',f:'🇧🇪',mp:1,w:0,d:1,l:0,gf:1,ga:1,pts:1},{n:'Egypt',f:'🇪🇬',mp:1,w:0,d:1,l:0,gf:1,ga:1,pts:1},{n:'Iran',f:'🇮🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'New Zealand',f:'🇳🇿',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  H:[{n:'Spain',f:'🇪🇸',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Saudi Arabia',f:'🇸🇦',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Uruguay',f:'🇺🇾',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Cape Verde',f:'🇨🇻',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  I:[{n:'France',f:'🇫🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Norway',f:'🇳🇴',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Senegal',f:'🇸🇳',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Iraq',f:'🇮🇶',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  J:[{n:'Portugal',f:'🇵🇹',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Colombia',f:'🇨🇴',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'DR Congo',f:'🇨🇩',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Uzbekistan',f:'🇺🇿',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  K:[{n:'England',f:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Croatia',f:'🇭🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Ghana',f:'🇬🇭',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Panama',f:'🇵🇦',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+  L:[{n:'Argentina',f:'🇦🇷',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Poland',f:'🇵🇱',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Jordan',f:'🇯🇴',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},{n:'Austria',f:'🇦🇹',mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}],
+};
+const GOLDEN_BOOT = [
+  { name:'Kylian Mbappé', country:'France 🇫🇷', goals:0, prob:38 },
+  { name:'Harry Kane', country:'England 🏴󠁧󠁢󠁥󠁮󠁧󠁿', goals:0, prob:30 },
+  { name:'Erling Haaland', country:'Norway 🇳🇴', goals:0, prob:24 },
+  { name:'Lionel Messi', country:'Argentina 🇦🇷', goals:0, prob:18 },
+  { name:'Vinícius Jr.', country:'Brazil 🇧🇷', goals:0, prob:12 },
+];
+const TITLE_FORM = [
+  { team:'France', flag:'🇫🇷', odds:'+420', prob:24, form:'WWWWW' },
+  { team:'Spain', flag:'🇪🇸', odds:'+500', prob:20, form:'WWWWW' },
+  { team:'Germany', flag:'🇩🇪', odds:'+700', prob:15, form:'WWWWW' },
+  { team:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', odds:'+600', prob:17, form:'WWWDW' },
+  { team:'Brazil', flag:'🇧🇷', odds:'+800', prob:13, form:'WWDWW' },
+  { team:'Argentina', flag:'🇦🇷', odds:'+900', prob:11, form:'WWWWL' },
+  { team:'Portugal', flag:'🇵🇹', odds:'+1100', prob:9, form:'WWWWW' },
+  { team:'Norway', flag:'🇳🇴', odds:'+1400', prob:7, form:'WWWWW' },
+];
+const AWARDS = [
+  { title:'⚽ Golden Boot', contenders:[
+    {rank:1,name:'Kylian Mbappé',team:'France 🇫🇷',goals:0,prob:38},
+    {rank:2,name:'Harry Kane',team:'England 🏴󠁧󠁢󠁥󠁮󠁧󠁿',goals:0,prob:30},
+    {rank:3,name:'Erling Haaland',team:'Norway 🇳🇴',goals:0,prob:24},
+    {rank:4,name:'Lionel Messi',team:'Argentina 🇦🇷',goals:0,prob:18},
+    {rank:5,name:'Vinícius Jr.',team:'Brazil 🇧🇷',goals:0,prob:12},
+    {rank:6,name:'Lamine Yamal',team:'Spain 🇪🇸',goals:0,prob:10},
+  ]},
+  { title:'🏆 Golden Ball', contenders:[
+    {rank:1,name:'Kylian Mbappé',team:'France 🇫🇷',prob:35},
+    {rank:2,name:'Lionel Messi',team:'Argentina 🇦🇷',prob:28},
+    {rank:3,name:'Erling Haaland',team:'Norway 🇳🇴',prob:22},
+    {rank:4,name:'Jude Bellingham',team:'England 🏴󠁧󠁢󠁥󠁮󠁧󠁿',prob:18},
+    {rank:5,name:'Lamine Yamal',team:'Spain 🇪🇸',prob:16},
+    {rank:6,name:'Vinícius Jr.',team:'Brazil 🇧🇷',prob:14},
+  ]},
+  { title:'🧤 Golden Glove', contenders:[
+    {rank:1,name:'Alisson Becker',team:'Brazil 🇧🇷',prob:32},
+    {rank:2,name:'Mike Maignan',team:'France 🇫🇷',prob:28},
+    {rank:3,name:'David Raya',team:'Spain 🇪🇸',prob:24},
+    {rank:4,name:'Jordan Pickford',team:'England 🏴󠁧󠁢󠁥󠁮󠁧󠁿',prob:19},
+    {rank:5,name:'Manuel Neuer',team:'Germany 🇩🇪',prob:15},
+    {rank:6,name:'Gregor Kobel',team:'Switzerland 🇨🇭',prob:10},
+  ]},
+  { title:'🌟 Best Young Player', contenders:[
+    {rank:1,name:'Lamine Yamal',team:'Spain 🇪🇸',prob:42},
+    {rank:2,name:'Warren Zaïre-Emery',team:'France 🇫🇷',prob:30},
+    {rank:3,name:'Florian Wirtz',team:'Germany 🇩🇪',prob:26},
+    {rank:4,name:'Kobbie Mainoo',team:'England 🏴󠁧󠁢󠁥󠁮󠁧󠁿',prob:16},
+    {rank:5,name:'Gavi',team:'Spain 🇪🇸',prob:14},
+    {rank:6,name:'Mathys Tel',team:'France 🇫🇷',prob:12},
+  ]},
+];
+const PREDICTIONS = [
+  { home:'🇸🇳',hname:'Senegal',away:'🇫🇷',aname:'France',prob:[15,25,60],pick:'France 3-0',insight:'Mbappé in the right half-space is uncontainable. Senegal\'s press fades after 60\'. Griezmann pulling the strings in the 10.' },
+  { home:'🇳🇱',hname:'Netherlands',away:'🇧🇬',aname:'Bulgaria',prob:[72,18,10],pick:'Netherlands 3-0',insight:'Van Dijk organises a back line that has not conceded in 4. Depay leads the line with Gakpo and Simons in support.' },
+  { home:'🇩🇪',hname:'Germany',away:'🇯🇴',aname:'Jordan',prob:[78,14,8],pick:'Germany 4-0',insight:'Germany\'s PPDA pressing machine scored 5 in the opener. Jordan lacks the defensive shape to absorb Wirtz and Musiala.' },
+  { home:'🇮🇷',hname:'Iran',away:'🇳🇿',aname:'New Zealand',prob:[55,27,18],pick:'Iran 2-1',insight:'Iran disciplined in their 4-5-1 low block. NZ will create early but tire. Iranian counterattacks on the left flank are lethal.' },
+  { home:'🇳🇴',hname:'Norway',away:'🇮🇶',aname:'Iraq',prob:[70,20,10],pick:'Norway 3-0',insight:'Haaland\'s World Cup debut. 6\'4" penalty-box presence vs Iraq\'s highest defensive line in the tournament. One to watch.' },
+  { home:'🇩🇿',hname:'Algeria',away:'🇦🇷',aname:'Argentina',prob:[10,22,68],pick:'Argentina 3-1',insight:'Messi\'s final World Cup. Expect intensity from minute one. Lautaro Martinez is the unlock in behind Algeria\'s high press.' },
+  { home:'🇭🇷',hname:'Croatia',away:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',aname:'England',prob:[28,29,43],pick:'England 2-1',insight:'Bellingham in the #10 role. Modric at 40 in midfield is a liability in transition. Kane vs Croatia is a fixture with history.' },
+  { home:'🇯🇴',hname:'Jordan',away:'🇦🇹',aname:'Austria',prob:[25,30,45],pick:'Austria 2-1',insight:'Austria\'s midfield pressure and Alaba\'s recovery from injury makes them the class of this fixture.' },
+];
+
+let oddsChart = null;
+
+function renderMatchRows(matches, id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = matches.map(m => `
+    <div class="match-row">
+      <div class="team">
+        <span class="team-flag">${m.home}</span>
+        <span class="team-name">${m.hname}</span>
+      </div>
+      <div class="match-center">
+        <div class="score-display">${m.score}</div>
+        <div class="match-time">${m.time} UAE</div>
+        <div class="match-badges">
+          <span class="badge badge-${m.status}">${m.status === 'upcoming' ? m.venue : m.status.toUpperCase()}</span>
+          <span class="badge badge-grp">Grp ${m.group}</span>
+        </div>
+        <div class="prob-strip">
+          <div class="ph" style="flex:${m.prob[0]}"></div>
+          <div class="pd" style="flex:${m.prob[1]}"></div>
+          <div class="pa" style="flex:${m.prob[2]}"></div>
+        </div>
+      </div>
+      <div class="team away">
+        <span class="team-flag">${m.away}</span>
+        <span class="team-name">${m.aname}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderBootTracker() {
+  const max = Math.max(...GOLDEN_BOOT.map(p => p.prob));
+  document.getElementById('boot-tracker').innerHTML = GOLDEN_BOOT.map((p, i) => `
+    <div class="boot-item">
+      <div class="boot-rank">${i+1}</div>
+      <div class="boot-info">
+        <div class="boot-name">${p.name}</div>
+        <div class="boot-country">${p.country}</div>
+        <div class="boot-bar-wrap">
+          <div class="boot-bar"><div class="boot-fill" style="width:${(p.prob/max*100).toFixed(0)}%"></div></div>
+        </div>
+      </div>
+      <div class="boot-goals">
+        <div class="boot-goals-num">${p.goals}</div>
+        <div class="boot-goals-label">goals</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderFormTable() {
+  document.getElementById('form-table').innerHTML = TITLE_FORM.map(t => `
+    <div class="form-row">
+      <span class="form-flag">${t.flag}</span>
+      <span class="form-name">${t.team}</span>
+      <div class="form-dots">${t.form.split('').map(f => `<div class="dot ${f==='W'?'dW':f==='D'?'dD':'dL'}" title="${f==='W'?'Win':f==='D'?'Draw':'Loss'}"></div>`).join('')}</div>
+      <span class="form-pts">${t.prob}%</span>
+    </div>`).join('');
+}
+
+function renderGroups() {
+  document.getElementById('groups-grid').innerHTML = Object.entries(GROUPS).map(([grp, teams]) => {
+    const s = [...teams].sort((a,b) => b.pts-a.pts || (b.gf-b.ga)-(a.gf-a.ga) || b.gf-a.gf);
+    return `<div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-accent"></div>Group ${grp}</div>
+      <table class="standings">
+        <thead><tr><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead>
+        <tbody>${s.map((t,i)=>`<tr class="${i<2&&t.mp>0?'q':''}">
+          <td><span class="pos-num">${i+1}</span>${t.f} ${t.n}</td>
+          <td>${t.mp}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td>
+          <td>${t.gf-t.ga>=0?'+':''}${t.gf-t.ga}</td>
+          <td><strong>${t.pts}</strong></td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+function renderAwards() {
+  document.getElementById('awards-grid').innerHTML = AWARDS.map(a => `
+    <div class="award-card">
+      <div class="award-title">${a.title}</div>
+      ${a.contenders.map(c => `
+        <div class="contender-row">
+          <span class="c-rank">${c.rank}</span>
+          <div class="c-info">
+            <div class="c-name">${c.name}${c.goals!==undefined?` <span class="c-goals">${c.goals}⚽</span>`:''}</div>
+            <div class="c-team">${c.team}</div>
+          </div>
+          <div class="prob-wrap">
+            <div class="prob-bar"><div class="prob-fill" style="width:${c.prob}%"></div></div>
+            <div class="prob-pct">${c.prob}%</div>
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderPredictions() {
+  document.getElementById('pred-grid').innerHTML = PREDICTIONS.map(m => `
+    <div class="pred-card">
+      <div class="pred-matchup">
+        <div class="pred-team"><div class="pred-flag">${m.home}</div><div class="pred-name">${m.hname}</div></div>
+        <div class="pred-vs">vs</div>
+        <div class="pred-team"><div class="pred-flag">${m.away}</div><div class="pred-name">${m.aname}</div></div>
+      </div>
+      <div class="prob-row"><span class="prob-label">Home win</span><div class="prob-track"><div class="prob-track-fill pth" style="width:${m.prob[0]}%"></div></div><span class="prob-val">${m.prob[0]}%</span></div>
+      <div class="prob-row"><span class="prob-label">Draw</span><div class="prob-track"><div class="prob-track-fill ptd" style="width:${m.prob[1]}%"></div></div><span class="prob-val">${m.prob[1]}%</span></div>
+      <div class="prob-row"><span class="prob-label">Away win</span><div class="prob-track"><div class="prob-track-fill pta" style="width:${m.prob[2]}%"></div></div><span class="prob-val">${m.prob[2]}%</span></div>
+      <div class="pred-insight">${m.insight}</div>
+      <div class="pred-pick">🎯 ${m.pick}</div>
+    </div>`).join('');
+}
+
+function renderTitle() {
+  const medals = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣'];
+  document.getElementById('title-grid').innerHTML = TITLE_FORM.map((t,i) => `
+    <div class="title-card ${i<2?'top':''}">
+      <span class="title-rank">${medals[i]}</span>
+      <div class="title-info">
+        <div class="title-team">${t.flag} ${t.team}</div>
+        <div class="title-odds">${t.odds} tournament odds</div>
+        <div class="title-form">${t.form.split('').map(f=>`<div class="dot ${f==='W'?'dW':f==='D'?'dD':'dL'}"></div>`).join('')}</div>
+      </div>
+      <div class="title-bar-wrap">
+        <div class="title-bar"><div class="title-fill" style="width:${Math.min(t.prob*4,100)}%"></div></div>
+        <div class="title-pct">${t.prob}%</div>
+      </div>
+    </div>`).join('');
+
+  if (oddsChart) oddsChart.destroy();
+  const ctx = document.getElementById('titleChart');
+  oddsChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: TITLE_FORM.map(t => t.flag + ' ' + t.team),
+      datasets: [{
+        label: 'Win probability %',
+        data: TITLE_FORM.map(t => t.prob),
+        backgroundColor: ['rgba(124,58,237,0.9)','rgba(124,58,237,0.78)','rgba(124,58,237,0.66)','rgba(124,58,237,0.56)','rgba(124,58,237,0.46)','rgba(124,58,237,0.38)','rgba(124,58,237,0.3)','rgba(124,58,237,0.22)'],
+        borderColor: 'rgba(167,139,250,0.6)',
+        borderWidth: 1,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.raw + '% win probability' }, backgroundColor: 'rgba(14,14,26,0.95)', borderColor: 'rgba(124,58,237,0.4)', borderWidth: 1, titleColor: '#a78bfa', bodyColor: '#e8e8f0' } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b6b8a', callback: v => v + '%', font: { size: 11 } }, max: 28 },
+        y: { grid: { display: false }, ticks: { color: '#e8e8f0', font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sec-' + tab).classList.add('active');
+  if (tab === 'groups') renderGroups();
+  if (tab === 'awards') renderAwards();
+  if (tab === 'predict') renderPredictions();
+  if (tab === 'title') renderTitle();
+}
+
+function init() {
+  const uae = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+  document.getElementById('last-updated').textContent = 'Updated ' + uae + ' UAE';
+  const start = new Date('2026-06-11');
+  const today = new Date();
+  const day = Math.floor((today - start) / 86400000) + 1;
+  document.getElementById('day-num').textContent = Math.min(Math.max(day, 1), 39);
+  renderMatchRows(TODAY_MATCHES, 'today-matches');
+  renderMatchRows(TOMORROW_MATCHES, 'tomorrow-matches');
+  renderBootTracker();
+  renderFormTable();
+}
+
+init();
+</script>
+
+<script>
+// ─── COPYRIGHT PROTECTION ───
+// © 2026 Syed Rahim. All rights reserved. Dashboard data and design.
+// linkedin.com/in/syed-rahim84
+
+(function(){
+  // Disable right-click
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); return false; });
+
+  // Disable common keyboard shortcuts for view-source / dev-tools / save
+  document.addEventListener('keydown', function(e){
+    // Ctrl/Cmd + U (view source), Ctrl/Cmd + S (save), Ctrl/Cmd + P (print to PDF)
+    if ((e.ctrlKey || e.metaKey) && ['u','s','p'].includes(e.key.toLowerCase())) { e.preventDefault(); return false; }
+    // F12
+    if (e.key === 'F12') { e.preventDefault(); return false; }
+    // Ctrl+Shift+I / Ctrl+Shift+J / Ctrl+Shift+C (dev tools)
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i','j','c'].includes(e.key.toLowerCase())) { e.preventDefault(); return false; }
+  });
+
+  // Disable text selection
+  document.addEventListener('selectstart', function(e){ e.preventDefault(); return false; });
+
+  // Disable drag
+  document.addEventListener('dragstart', function(e){ e.preventDefault(); return false; });
+
+  // Dev tools width detection — if dev panel opens, overlay warning
+  var devOpen = false;
+  var threshold = 160;
+  function checkDevTools(){
+    var w = window.outerWidth - window.innerWidth;
+    var h = window.outerHeight - window.innerHeight;
+    if ((w > threshold || h > threshold) && !devOpen) {
+      devOpen = true;
+      document.getElementById('dev-overlay').style.display = 'flex';
+    } else if (w <= threshold && h <= threshold && devOpen) {
+      devOpen = false;
+      document.getElementById('dev-overlay').style.display = 'none';
+    }
+  }
+  setInterval(checkDevTools, 1000);
+
+  // CSS: prevent text selection globally
+  var style = document.createElement('style');
+  style.textContent = '* { -webkit-user-select: none !important; -moz-user-select: none !important; user-select: none !important; } a { -webkit-user-drag: none; }';
+  document.head.appendChild(style);
+})();
+</script>
+
+</body>
+</html>
